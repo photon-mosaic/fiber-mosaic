@@ -51,6 +51,7 @@ pp_names_to_functions = {
     function.__name__: function for function in processor_dict.values()
 }
 
+
 def available_processing_steps() -> list[str]:
     """Return a list of all available fiber-mosaic processing step names."""
     return list(pp_names_to_functions.keys())
