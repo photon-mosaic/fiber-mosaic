@@ -150,10 +150,9 @@ def test_noise_std():
         assert np.isnan(noise_std(stacked, method, axis=0)[0])
         skipped = noise_std(stacked, method, axis=0, skipna=True)
         assert skipped[0] == pytest.approx(both[0], rel=0.05)
-    short = noise_std(
-        noise, filter_length=3
-    )  # a short filter keeps more noise
-    assert short < noise_std(noise)
+    assert noise_std(noise, filter_length=3) < noise_std(noise)  # keeps less
+    short = np.array([1.0, 2.0, np.nan, 4.0, 3.0])  # a filter longer than it
+    assert np.isfinite(noise_std(short, filter_length=31, skipna=True))
     assert np.isnan(noise_std(np.ones(100)))  # no variation to measure
     assert np.isnan(noise_std(np.ones(1), "diff"))  # too short
     assert noise_std(np.ones(100), "diff") == 0

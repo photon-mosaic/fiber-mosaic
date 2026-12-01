@@ -11,6 +11,7 @@ import inspect
 import warnings
 
 import numpy as np
+import pandas as pd
 from scipy.ndimage import median_filter
 from scipy.optimize import OptimizeResult, minimize
 from statsmodels.robust import scale
@@ -279,17 +280,30 @@ def nonlinear_fit(
     return fitted, res
 
 
+def _nan_median_filter(x, size):
+    """Return the rolling median of the finite samples in each window."""
+    if size > x.size:
+        return np.full_like(x, np.nanmedian(x))
+    half = size // 2
+    padded = np.concatenate((x[:half][::-1], x, x[: -half - 1 : -1]))
+    rolling = pd.Series(padded).rolling(size, center=True, min_periods=1)
+    return rolling.median().to_numpy()[half : half + x.size]
+
+
 def _noise_std_1d(x, method, filter_length, skipna):
     """Return the noise std of one 1-D signal."""
     finite = np.isfinite(x)
-    if not (skipna or finite.all()):
-        return np.nan
-    x = x[finite]
-    if x.size < 2:
+    if not (skipna or finite.all()) or finite.sum() < 2:
         return np.nan
     if method == "diff":
-        return scale.mad(np.diff(x), center=np.median) / np.sqrt(2)
-    noise = x - median_filter(x, size=filter_length, mode="reflect")
+        noise = np.diff(x)  # NaN wherever either sample is missing
+    elif finite.all():
+        noise = x - median_filter(x, size=filter_length, mode="reflect")
+    else:
+        noise = x - _nan_median_filter(x, filter_length)
+    noise = noise[np.isfinite(noise)]
+    if method == "diff":
+        return scale.mad(noise, center=np.median) / np.sqrt(2)
     # drop positive outlier peaks first, then peaks of either sign
     noise = noise[noise <= 1.5 * np.abs(noise.min())]
     noise = noise[np.abs(noise) < 2.5 * scale.mad(noise, center=np.median)]
@@ -321,8 +335,9 @@ def noise_std(
     axis : int, default: -1
         Axis along which the noise is computed.
     skipna : bool, default: False
-        Leave NaN samples out, closing the gaps; scattered NaNs raise the
-        estimate by a few percent. Otherwise a signal with a NaN gives NaN.
+        Leave NaN samples out: the rolling median ignores them and the first
+        difference skips the pairs with one. Otherwise a signal with a NaN
+        gives NaN.
 
     Returns
     -------
