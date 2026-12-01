@@ -348,3 +348,38 @@ def test_group_repr(group):
     assert "3 fiber(s)" in r
     assert "[green]" in r
     assert "[red]" in r
+
+
+def test_core_annotations_default_none():
+    rec, _ = _make_recording()
+    assert rec.fiber_locations is None
+    assert rec.indicator is None
+    assert rec.excitation_nm is None
+    assert rec.emission_nm is None
+
+
+def test_core_annotations_roundtrip():
+    rec, _ = _make_recording()
+    rec.fiber_locations = np.array(["DMS", "NAc", "VTA"])
+    rec.excitation_nm = 470
+    rec.emission_nm = 525
+    assert list(rec.fiber_locations) == ["DMS", "NAc", "VTA"]
+    assert rec.excitation_nm == 470
+    assert rec.emission_nm == 525
+
+
+def test_indicator_global_and_per_fiber():
+    rec, _ = _make_recording()
+    rec.indicator = "GCaMP6f"
+    assert list(rec.indicator) == ["GCaMP6f"] * 3
+    rec.indicator = np.array(["a", "b", "c"])
+    assert list(rec.indicator) == ["a", "b", "c"]
+
+
+def test_core_annotations_survive_slicing():
+    rec, _ = _make_recording()
+    rec.indicator = "GCaMP6f"
+    rec.excitation_nm = 470
+    sub = rec.select_channels(["f0", "f1"])
+    assert list(sub.get_property("__indicator__")) == ["GCaMP6f"] * 2
+    assert sub.get_annotation("__excitation_nm__") == 470

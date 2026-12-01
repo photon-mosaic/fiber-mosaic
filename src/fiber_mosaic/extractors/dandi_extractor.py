@@ -15,6 +15,7 @@ from spikeinterface.core import BaseRecordingSegment
 from fiber_mosaic.core.base import BaseFiberPhotometryRecording
 from fiber_mosaic.extractors.nwb_extractor import (
     _discover_fiber_photometry_series,
+    _apply_fiber_table_properties,
     _fiber_table_properties,
     _resolve_timing,
 )
@@ -387,8 +388,7 @@ class DandiFiberPhotometryExtractor(BaseFiberPhotometryRecording):
         )
         self.add_segment(segment)
         self.set_times(timestamps, with_warning=False)
-        for key, values in properties.items():
-            self.set_property(key, values)
+        _apply_fiber_table_properties(self, properties)
 
         self._kwargs = {
             "dandi_uri": dandi_uri,
