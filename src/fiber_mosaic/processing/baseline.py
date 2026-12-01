@@ -18,7 +18,7 @@ step.
 The multi-exponential baseline is a sum of exponentials -- photobleaching,
 optionally with a brightening term -- fitted to the whole trace with a Tukey
 biweight loss, so calcium transients do not pull it upward. The fit uses
-``aind-ophys-utils``, an optional dependency imported when a fit runs;
+``statsmodels``, an optional dependency imported when a fit runs;
 evaluating a fitted baseline needs only numpy.
 """
 
@@ -238,7 +238,7 @@ def fit_baseline(
     rss_thresh: tuple[float, float] = (0.98, 0.97),
     maxiter: int = 8,
     ds: int = 10,
-    noise_method: str = "mad",
+    noise_method: str = "median_filter",
 ) -> np.ndarray:
     """Fit a sum-of-exponentials baseline to one trace.
 
@@ -261,9 +261,9 @@ def fit_baseline(
         Maximum IRLS iterations of the final fit.
     ds : int, default: 10
         Decimation factor of the model-selection fits.
-    noise_method : {"mad", "welch"}, default: "mad"
-        Noise estimate fixing the Tukey cutoffs. Welch can sit far below MAD
-        on dense-transient traces, putting the cutoffs inside the noise.
+    noise_method : {"median_filter", "diff"}, default: "median_filter"
+        Noise estimate fixing the Tukey cutoffs, see
+        :func:`~fiber_mosaic.processing.fit_utils.noise_std`.
 
     Returns
     -------
@@ -274,20 +274,21 @@ def fit_baseline(
     Raises
     ------
     ImportError
-        If ``aind-ophys-utils`` is not installed.
+        If ``statsmodels`` is not installed.
     ValueError
         If no sample is finite.
     """
     try:
-        from aind_ophys_utils.baseline_fitting import (
-            TukeyBiweight,
+        from statsmodels.robust.norms import TukeyBiweight
+
+        from fiber_mosaic.processing.fit_utils import (
+            noise_std,
             nonlinear_fit,
             sum_of_exps,
         )
-        from aind_ophys_utils.signal_utils import noise_std
     except ImportError as error:
         raise ImportError(
-            "the multi-exponential baseline is fitted with aind-ophys-utils, "
+            "the multi-exponential baseline is fitted with statsmodels, "
             "which is not installed (pip install fiber-mosaic[dff])"
         ) from error
 
@@ -466,7 +467,7 @@ class FiberMultiExpBaselineRecording(BaseFiberPhotometryPreprocessor):
         rss_thresh: tuple[float, float] = (0.98, 0.97),
         maxiter: int = 8,
         ds: int = 10,
-        noise_method: str = "mad",
+        noise_method: str = "median_filter",
     ) -> None:
         BaseFiberPhotometryPreprocessor.__init__(
             self, recording, dtype="float32"

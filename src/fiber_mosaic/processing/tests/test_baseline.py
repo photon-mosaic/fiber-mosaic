@@ -23,8 +23,8 @@ from fiber_mosaic.processing import dff as dff_function
 
 baseline_module = sys.modules["fiber_mosaic.processing.baseline"]
 
-needs_aind = pytest.mark.skipif(
-    find_spec("aind_ophys_utils") is None, reason="needs aind-ophys-utils"
+needs_statsmodels = pytest.mark.skipif(
+    find_spec("statsmodels") is None, reason="needs statsmodels"
 )
 
 
@@ -172,7 +172,7 @@ _REAL_LIKE = [
 @pytest.mark.parametrize(
     "b_inf, terms, amplitude, noise_sd, tolerance", _REAL_LIKE
 )
-@needs_aind
+@needs_statsmodels
 def test_recovers_real_like_baselines(
     b_inf, terms, amplitude, noise_sd, tolerance
 ):
@@ -189,7 +189,7 @@ def test_recovers_real_like_baselines(
         assert np.corrcoef(result, calcium)[0, 1] > 0.85
 
 
-@needs_aind
+@needs_statsmodels
 def test_saved_json_is_standard_and_reuses_fit(tmp_path, monkeypatch):
     """Padded taus (inf) are saved as null: standard JSON, no refit on load."""
     recording = recording_from_traces(
@@ -216,7 +216,7 @@ def test_saved_json_is_standard_and_reuses_fit(tmp_path, monkeypatch):
     np.testing.assert_array_equal(reused.get_traces(), baseline.get_traces())
 
 
-@needs_aind
+@needs_statsmodels
 def test_dff_is_the_baseline_correction_of_the_multiexp_baseline():
     """``dff`` is the shortcut for its two parts, on a group too.
 
@@ -248,7 +248,7 @@ def test_dff_is_the_baseline_correction_of_the_multiexp_baseline():
     )
 
 
-@needs_aind
+@needs_statsmodels
 def test_segments_use_their_own_times():
     """Each segment is fitted on its own, and real timestamps enter the fit.
 
@@ -280,7 +280,7 @@ def test_segments_use_their_own_times():
         )
 
 
-@needs_aind
+@needs_statsmodels
 def test_non_finite_samples_are_skipped():
     """NaN samples warn, stay NaN in the output, and leave the rest fitted.
 
@@ -301,9 +301,9 @@ def test_non_finite_samples_are_skipped():
         baseline_module.fit_baseline(np.full(100, np.nan), np.arange(100.0))
 
 
-def test_missing_ophys_utils_message(monkeypatch):
-    """Without aind-ophys-utils the fit explains what to install."""
-    monkeypatch.setitem(sys.modules, "aind_ophys_utils.signal_utils", None)
+def test_missing_statsmodels_message(monkeypatch):
+    """Without statsmodels the fit explains what to install."""
+    monkeypatch.setitem(sys.modules, "statsmodels.robust.norms", None)
 
-    with pytest.raises(ImportError, match="aind-ophys-utils"):
+    with pytest.raises(ImportError, match="statsmodels"):
         baseline_module.fit_baseline(np.ones(100), np.arange(100.0))
