@@ -40,7 +40,7 @@ from __future__ import annotations
 from spikeinterface.preprocessing.pipeline import PreprocessingPipeline
 
 from fiber_mosaic.core import (
-    BaseFiberPhotometryExtractor,
+    BaseFiberPhotometryRecording,
     FiberPhotometryRecordingGroup,
 )
 from fiber_mosaic.processing import processor_dict
@@ -164,7 +164,7 @@ def _as_pipeline(pipeline):
 
 
 def apply_processing_pipeline(
-    recording_or_group: BaseFiberPhotometryExtractor
+    recording_or_group: BaseFiberPhotometryRecording
     | FiberPhotometryRecordingGroup,
     pipeline: list | dict | FiberProcessingPipeline,
 ):
@@ -204,14 +204,14 @@ def apply_processing_pipeline(
 
     Parameters
     ----------
-    recording_or_group : BaseFiberPhotometryExtractor | RecordingGroup
+    recording_or_group : BaseFiberPhotometryRecording | RecordingGroup
         The recording or ``FiberPhotometryRecordingGroup`` to process.
     pipeline : list | dict | FiberProcessingPipeline
         The processing pipeline to apply.
 
     Returns
     -------
-    BaseFiberPhotometryExtractor | FiberPhotometryRecordingGroup
+    BaseFiberPhotometryRecording | FiberPhotometryRecordingGroup
         The processed recording or group after applying the pipeline.
     """
     if not isinstance(recording_or_group, FiberPhotometryRecordingGroup):
