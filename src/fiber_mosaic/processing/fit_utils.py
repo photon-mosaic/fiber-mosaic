@@ -318,7 +318,8 @@ def noise_std(
     axis : int, default: -1
         Axis along which the noise is computed.
     skipna : bool, default: False
-        Leave NaN samples out. Otherwise a signal with a NaN gives NaN.
+        Leave NaN samples out, closing the gaps; scattered NaNs raise the
+        estimate by a few percent. Otherwise a signal with a NaN gives NaN.
 
     Returns
     -------
