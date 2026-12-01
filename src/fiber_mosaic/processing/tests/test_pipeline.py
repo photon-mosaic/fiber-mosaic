@@ -15,6 +15,7 @@ from fiber_mosaic.processing import (
 from fiber_mosaic.processing.from_spikeinterface import FiberZScoreRecording
 from fiber_mosaic.processing.pipeline import (
     FiberProcessingPipeline,
+    available_processing_steps,
     apply_processing_pipeline,
 )
 
@@ -100,3 +101,43 @@ def test_group_pipeline_rejects_cycles_and_unknown_names():
         apply_processing_pipeline(group, {"red": []})
     with pytest.raises(TypeError, match="single recording"):
         apply_processing_pipeline(group["green"], {"green": []})
+
+
+def test_available_processing_steps_lists_registered_steps():
+    assert "bandpass_filter" in available_processing_steps()
+
+
+def test_single_recording_local_reference_and_param_errors():
+    rec = _rec(0)
+    step = {
+        "name": "isosbestic_correction",
+        "params": {"reference_recording": "pipeline[raw]"},
+    }
+    processed = apply_processing_pipeline(rec, [step])
+    expected = isosbestic_correction(rec, rec)
+    np.testing.assert_allclose(processed.get_traces(), expected.get_traces())
+
+    bad = {"name": "bandpass_filter", "params": {"freq_min": "pipeline[raw]"}}
+    with pytest.raises(ValueError, match="Cannot substitute"):
+        apply_processing_pipeline(rec, [bad])
+
+
+def test_duplicate_output_name_is_rejected():
+    bp = {
+        "name": "bandpass_filter",
+        "params": {"freq_min": 0.2},
+        "output_name": "x",
+    }
+    with pytest.raises(ValueError, match="Duplicate output_name"):
+        apply_processing_pipeline(_rec(0), [bp, bp])
+
+
+def test_group_with_list_pipeline_applies_to_every_recording():
+    group = FiberPhotometryRecordingGroup({"a": _rec(0), "b": _rec(1)})
+    steps = [{"name": "bandpass_filter", "params": {"freq_min": 0.2}}]
+    processed = apply_processing_pipeline(group, steps)
+    for name in ("a", "b"):
+        np.testing.assert_allclose(
+            processed[name].get_traces(),
+            bandpass_filter(group[name], freq_min=0.2).get_traces(),
+        )
