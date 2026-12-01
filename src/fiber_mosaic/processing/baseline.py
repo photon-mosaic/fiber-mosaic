@@ -42,18 +42,22 @@ from fiber_mosaic.processing.baseprocessor import (
 
 # Applying a baseline
 
-_MODES = {
-    "df": lambda signal, baseline: signal - baseline,
-    "dff": lambda signal, baseline: (signal - baseline) / baseline,
-}
 
-
-def _layout(recording: BaseRecording) -> tuple[list, list]:
-    """Return the fiber ids and the samples per segment."""
-    return list(recording.channel_ids), [
-        recording.get_num_samples(index)
-        for index in range(recording.get_num_segments())
+def _check_consistency(
+    recording1: BaseRecording, recording2: BaseRecording
+) -> None:
+    """Raise if two recordings differ in fibers, segments or length."""
+    lengths = [
+        [rec.get_num_samples(index) for index in range(rec.get_num_segments())]
+        for rec in (recording1, recording2)
     ]
+    if (
+        list(recording1.channel_ids) != list(recording2.channel_ids)
+        or lengths[0] != lengths[1]
+    ):
+        raise ValueError(
+            "signal and baseline differ in fibers, segments or length"
+        )
 
 
 class BaselineCorrectionSegment(BasePreprocessorSegment):
@@ -75,7 +79,11 @@ class BaselineCorrectionSegment(BasePreprocessorSegment):
         baseline = self.baseline_segment.get_traces(
             start_frame, end_frame, channel_indices
         ).astype("float64")
-        return _MODES[self.mode](signal, baseline).astype(self.dtype)
+        if self.mode == "dff":
+            corrected = (signal - baseline) / baseline
+        else:
+            corrected = signal - baseline
+        return corrected.astype(self.dtype)
 
 
 class BaselineCorrectionRecording(BaseFiberPhotometryPreprocessor):
@@ -97,14 +105,9 @@ class BaselineCorrectionRecording(BaseFiberPhotometryPreprocessor):
         baseline_recording: BaseRecording,
         mode: str = "dff",
     ) -> None:
-        if mode not in _MODES:
-            raise ValueError(
-                f"mode must be one of {list(_MODES)}, got {mode!r}"
-            )
-        if _layout(recording) != _layout(baseline_recording):
-            raise ValueError(
-                "signal and baseline differ in fibers, segments or length"
-            )
+        if mode not in ("dff", "df"):
+            raise ValueError(f"mode must be 'dff' or 'df', got {mode!r}")
+        _check_consistency(recording, baseline_recording)
         BaseFiberPhotometryPreprocessor.__init__(
             self, recording, dtype="float32"
         )
