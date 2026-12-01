@@ -60,6 +60,14 @@ def test_asymmetric_tukey_biweight():
     np.testing.assert_allclose(one_sided.rho(-z[z > 0]), z[z > 0] ** 2 / 2)
     assert (one_sided.weights(-z[z > 0]) == 1).all()
 
+    # the loss is continuous across zero and its slope is psi, also at the
+    # cutoffs and for an infinite one
+    grid, h = np.linspace(-5, 5, 101), 1e-6
+    for cutoffs in ((3, 4), (3, np.inf)):
+        smooth = AsymmetricTukeyBiweight(*cutoffs)
+        slope = (smooth.rho(grid + h) - smooth.rho(grid - h)) / (2 * h)
+        np.testing.assert_allclose(slope, smooth.psi(grid), atol=1e-4)
+
 
 def test_robust_fit_ignores_transients():
     """The Tukey fit stays on the baseline; least squares is pulled up."""

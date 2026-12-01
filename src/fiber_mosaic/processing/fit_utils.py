@@ -1,10 +1,33 @@
+# The code adapted from aind-ophys-utils is used under its license:
+#
+# MIT License
+#
+# Copyright (c) 2022 Allen Institute for Neural Dynamics
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
 """Robust fitting helpers behind the dF/F baseline.
 
-Adapted from aind-ophys-utils (MIT License, Copyright (c) 2022 Allen
-Institute for Neural Dynamics; commit 91fbd63): ``sum_of_exps`` and
-``nonlinear_fit`` from ``baseline_fitting`` and ``noise_std`` from
-``signal_utils``, without the JAX backend, parallelism and the ``fft`` and
-``welch`` noise methods; the ``diff`` noise method is new.
+Adapted from aind-ophys-utils (commit 91fbd63, license above):
+``sum_of_exps`` and ``nonlinear_fit`` from ``baseline_fitting`` and
+``noise_std`` from ``signal_utils``, without the JAX backend, parallelism and
+the ``fft`` and ``welch`` noise methods; the ``diff`` noise method is new.
 """
 
 import inspect
