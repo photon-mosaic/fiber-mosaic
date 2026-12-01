@@ -15,8 +15,8 @@ from fiber_mosaic.processing import (
 from fiber_mosaic.processing.from_spikeinterface import FiberZScoreRecording
 from fiber_mosaic.processing.pipeline import (
     FiberProcessingPipeline,
-    available_processing_steps,
     apply_processing_pipeline,
+    available_processing_steps,
 )
 
 
