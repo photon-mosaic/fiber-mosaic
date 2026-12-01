@@ -2,9 +2,11 @@
 
 import numpy as np
 import pytest
-from statsmodels.robust.norms import TukeyBiweight
 
-from fiber_mosaic.processing.fit_utils import (
+pytest.importorskip("statsmodels")
+from statsmodels.robust.norms import TukeyBiweight  # noqa: E402
+
+from fiber_mosaic.processing.fit_utils import (  # noqa: E402
     AsymmetricTukeyBiweight,
     noise_std,
     nonlinear_fit,
@@ -109,6 +111,17 @@ def test_nonlinear_fit_weights_and_non_finite_samples():
     assert np.isnan(fitted[20]) and np.isfinite(np.delete(fitted, 20)).all()
     with pytest.raises(ValueError, match="every sample is non-finite"):
         nonlinear_fit(np.full(T.size, np.nan), T, sum_of_exps, START)
+
+    # an exact fit has no residual scale: it is kept, with weights of 1
+    exact, res = nonlinear_fit(
+        np.full(T.size, 5.0),
+        T,
+        sum_of_exps,
+        [5.0, 0.0, 1.0],
+        M=TukeyBiweight(),
+    )
+    assert (exact == 5.0).all() and res.sigma == 0
+    assert (res.weights == 1).all()
 
 
 def test_noise_std():

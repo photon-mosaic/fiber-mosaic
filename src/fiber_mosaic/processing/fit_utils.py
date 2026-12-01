@@ -259,6 +259,8 @@ def nonlinear_fit(
     for i in range(max(maxiter, len(schedule), 1) if M is not None else 0):
         if fixed_sigma is None:
             sigma = residual_scale(x)
+            if sigma == 0:  # an exact fit: nothing to re-weight
+                break
         else:
             sigma = float(schedule[i]) if i < len(schedule) else fixed_sigma
         res = fit(x, sigma)
@@ -272,7 +274,8 @@ def nonlinear_fit(
     fitted[~np.isfinite(t_all)] = np.nan
     if M is not None:
         res.sigma = float(sigma)
-        res.weights = np.asarray(M.weights((y - fitted[valid]) / res.sigma))
+        resid = (y - fitted[valid]) / (res.sigma or 1.0)  # 0 for an exact fit
+        res.weights = np.asarray(M.weights(resid))
     return fitted, res
 
 
