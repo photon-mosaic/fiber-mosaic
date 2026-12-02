@@ -1671,6 +1671,15 @@ class TestNwbFiberTableProperties:
         assert list(rec.indicator) == ["GCaMP6f", "GCaMP6f"]
         assert rec.excitation_nm is None
 
+    def test_differing_wavelengths_not_set(self, tmp_path):
+        region = _fiber_table_region(
+            excitation_wavelength_in_nm=[470.0, 560.0],
+        )
+
+        rec = _read_nwb(_mock_two_fiber_series(region), tmp_path)
+
+        assert rec.excitation_nm is None
+
     def test_series_without_region_sets_nothing(self, tmp_path):
         rec = _read_nwb(_mock_two_fiber_series(None), tmp_path)
 
