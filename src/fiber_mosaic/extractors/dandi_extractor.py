@@ -14,8 +14,8 @@ from spikeinterface.core import BaseRecordingSegment
 
 from fiber_mosaic.core.base import BaseFiberPhotometryRecording
 from fiber_mosaic.extractors.nwb_extractor import (
-    _discover_fiber_photometry_series,
     _apply_fiber_table_properties,
+    _discover_fiber_photometry_series,
     _fiber_table_properties,
     _resolve_timing,
 )

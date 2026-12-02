@@ -199,20 +199,20 @@ class BaseFiberPhotometryRecording(FiberPhotometryMixin, BaseRecording):
 
     Notes
     -----
-    Metadata for the NWB fiber table lives in special annotations and 
+    Metadata for the NWB fiber table lives in special annotations and
     properties, but are accessible through attributes:
 
     - ``fiber_location``: brain area, e.g. ``["DMS", "NAc"]``.
         Set this with:
         ``rec.fiber_locations = ["DMS", "NAc"]``
-    - ``indicator``: indicator label, e.g. ``["GCaMP6f", "dLight1.3b"]``. The 
-        ``indicator`` can be either global or per fiber, so it accepts both
+    - ``indicator``: indicator label, e.g. ``["GCaMP6f", "dLight1.3b"]``.
+        The ``indicator`` can be either global or per fiber, so it accepts both
         a single value or a list of values matching the number of fibers.
-        Set this with: 
-        ``rec.indicator = ["GCaMP6f", "dLight1.3b"]`` (for per-fiber assignment)
+        Set this with:
+        ``rec.indicator = ["GCaMP6f", "dLight1.3b"]`` (per-fiber assignment)
         ``rec.indicator = "GCaMP6f"`` (for global assignment)
-    - ``excitation_nm`` and ``emission_nm``: wavelengths in nanometres. These 
-        values are global and not per fiber.
+    - ``excitation_nm`` and ``emission_nm``: wavelengths in nanometres.
+        These values are global and not per fiber.
         Set these with:
         ``rec.excitation_nm = 470``
         ``rec.emission_nm = 525``

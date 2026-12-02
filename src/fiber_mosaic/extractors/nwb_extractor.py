@@ -115,7 +115,8 @@ def _resolve_nwb_series(
     return series_name
 
 
-# recording attribute <- FiberPhotometryTable column (ndx-fiber-photometry v0.2)
+# recording attribute <- FiberPhotometryTable column
+# (ndx-fiber-photometry v0.2)
 _FIBER_TABLE_COLUMNS = {
     "fiber_locations": "location",
     "indicator": "indicator",
@@ -164,7 +165,9 @@ def _apply_fiber_table_properties(recording, properties: dict) -> None:
         if key in _GLOBAL_ATTRIBUTES:
             unique = set(values)
             if len(unique) != 1:
-                logger.warning("Fibers differ in %s (%s); not set.", key, unique)
+                logger.warning(
+                    "Fibers differ in %s (%s); not set.", key, unique
+                )
                 continue
             values = unique.pop()
         setattr(recording, key, values)
