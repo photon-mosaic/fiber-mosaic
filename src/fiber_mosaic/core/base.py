@@ -125,14 +125,14 @@ class BaseFiberPhotometryRecording(FiberPhotometryMixin, BaseRecording):
     Base class for fiber photometry recordings.
 
     This class represents a single recording from a fiber photometry
-    experiment, one excitation/emission channel. It wraps SpikeInterface's
+    experiment, one excitation/emission band. It wraps SpikeInterface's
     BaseRecording, takes its fiber-native API from FiberPhotometryMixin,
     and adds the source-side concerns: construction, `get_streams()` for
     format-specific discovery of available data streams, and segment
     loading.
 
-    Each channel in an experiment (e.g. signal and isosbestic) should be its
-    own BaseFiberPhotometryRecording instance, grouped together via
+    Each illumination band in an experiment (e.g. signal and isosbestic) should
+    be its own BaseFiberPhotometryRecording instance, grouped together via
     FiberPhotometryRecordingGroup.
 
     Parameters
