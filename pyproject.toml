@@ -31,6 +31,8 @@ nwb = ['pynwb']
 # Plotting: matplotlib for static figures, ipywidgets + ipympl for the
 # interactive notebook backend (`%matplotlib widget`).
 widgets = ['ipympl', 'ipywidgets', 'matplotlib']
+# Robust fits behind processing.dff and processing.motion_correction.
+dff = ['statsmodels']
 dev = [
     'coverage',
     'furo',
@@ -42,7 +44,8 @@ dev = [
     'pytest',
     'pytest-cov',
     'ruff==0.15.12',
-    'Sphinx'
+    'Sphinx',
+    'statsmodels'
 ]
 
 [tool.pdm.build]
