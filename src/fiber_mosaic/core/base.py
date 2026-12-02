@@ -8,9 +8,9 @@ This module provides the base classes that form the foundation of fiber-mosaic:
   BaseRecording)
 - FiberPhotometryRecordingGroup: Named recordings sharing fibers
 - recording_from_traces: General-purpose constructor for wrapping plain numpy
-  arrays as a fiber-native recording (mixes FiberPhotometryMixin into SI's
-  own NumpyRecording -- used by :mod:`fiber_mosaic.generation` but not
-  specific to synthetic data)
+  arrays as a fiber-native recording (a FiberNumpyRecording, SI's own
+  NumpyRecording with FiberPhotometryMixin -- used by
+  :mod:`fiber_mosaic.generation` but not specific to synthetic data)
 """
 
 from __future__ import annotations
@@ -20,10 +20,7 @@ from collections.abc import Iterable, Sequence
 import numpy as np
 from numpy.typing import ArrayLike
 from spikeinterface.core import BaseRecording
-from spikeinterface.core.numpyextractors import (
-    NumpyRecording,
-    NumpyRecordingSegment,
-)
+from spikeinterface.core.numpyextractors import NumpyRecordingSegment
 
 
 class FiberPhotometryMixin:
@@ -54,7 +51,102 @@ class FiberPhotometryMixin:
     ``"name"`` annotation rather than an attribute, because ``copy_metadata``
     propagates annotations but not attributes -- so the name survives
     SpikeInterface preprocessing steps.
+
+    SpikeInterface operations that build their own result class are
+    overridden to return a fiber version (see
+    :mod:`fiber_mosaic.core.from_spikeinterface`): ``frame_slice``,
+    ``time_slice``, ``select_channels``, ``remove_channels``,
+    ``rename_channels``, ``select_segments``, ``astype``, ``save``, ``+``
+    and ``-``. Reload saved folders with :func:`fiber_mosaic.load`:
+    ``spikeinterface.load`` always returns a plain recording for them. The
+    output of upstream steps that fiber-mosaic does not port is still a
+    plain SpikeInterface recording (issue #29).
     """
+
+    # Some upstream classes (e.g. AstypeRecording) shadow SI's ``name``
+    # property with a class attribute; restore it so the annotation wins.
+    name = BaseRecording.name
+
+    # Imports are local, as in SpikeInterface: the ports import this mixin.
+    def frame_slice(
+        self, start_frame: int | None, end_frame: int | None
+    ) -> BaseRecording:
+        """Return a frame slice that keeps the fiber API."""
+        from fiber_mosaic.core.from_spikeinterface import (
+            FiberFrameSliceRecording,
+        )
+
+        return FiberFrameSliceRecording(
+            self, start_frame=start_frame, end_frame=end_frame
+        )
+
+    def select_channels(self, channel_ids: Sequence) -> BaseRecording:
+        """Return a channel subset that keeps the fiber API."""
+        from fiber_mosaic.core.from_spikeinterface import (
+            FiberChannelSliceRecording,
+        )
+
+        return FiberChannelSliceRecording(self, channel_ids)
+
+    def remove_channels(self, remove_channel_ids: Sequence) -> BaseRecording:
+        """Return the recording without some channels, keeping the API."""
+        # upstream validates the ids; keep its channel order, add the API
+        kept = super().remove_channels(remove_channel_ids).channel_ids
+        return self.select_channels(kept)
+
+    def rename_channels(self, new_channel_ids: Sequence) -> BaseRecording:
+        """Return the recording with renamed channels, keeping the API."""
+        from fiber_mosaic.core.from_spikeinterface import (
+            FiberChannelSliceRecording,
+        )
+
+        assert len(new_channel_ids) == self.get_num_channels(), (
+            "new_channel_ids must have the same length as the number of "
+            "channels in the recording"
+        )
+        return FiberChannelSliceRecording(
+            self, renamed_channel_ids=new_channel_ids
+        )
+
+    def select_segments(self, segment_indices) -> BaseRecording:
+        """Return a segment subset that keeps the fiber API."""
+        from fiber_mosaic.core.from_spikeinterface import (
+            FiberSelectSegmentRecording,
+        )
+
+        return FiberSelectSegmentRecording(
+            self, segment_indices=segment_indices
+        )
+
+    def astype(self, dtype, round: bool | None = None) -> BaseRecording:
+        """Return the recording cast to ``dtype``, keeping the API."""
+        from fiber_mosaic.processing.from_spikeinterface import astype
+
+        return astype(self, dtype=dtype, round=round)
+
+    def save(
+        self, format: str = "binary", verbose: bool = False, **save_kwargs
+    ) -> BaseRecording:
+        """Save like SpikeInterface, returning a recording with the API."""
+        from fiber_mosaic.core.from_spikeinterface import _reopen_as_fiber
+
+        return _reopen_as_fiber(
+            super().save(format=format, verbose=verbose, **save_kwargs)
+        )
+
+    def __add__(self, other):
+        """Return ``self + other``, keeping the fiber API."""
+        from fiber_mosaic.core.from_spikeinterface import FiberAddRecordings
+
+        return FiberAddRecordings(self, other)
+
+    def __sub__(self, other):
+        """Return ``self - other``, keeping the fiber API."""
+        from fiber_mosaic.core.from_spikeinterface import (
+            FiberSubtractRecordings,
+        )
+
+        return FiberSubtractRecordings(self, other)
 
     @property
     def fiber_ids(self) -> np.ndarray:
@@ -257,14 +349,6 @@ class BaseFiberPhotometryRecording(FiberPhotometryMixin, BaseRecording):
         self.set_times(timestamps, with_warning=False)
 
 
-class _FiberNumpyRecording(FiberPhotometryMixin, NumpyRecording):
-    """SpikeInterface's ``NumpyRecording`` with the fiber-native API mixed in.
-
-    Not part of the public API -- constructed only by
-    :func:`recording_from_traces`, which also sets the ``name``.
-    """
-
-
 def _timestamps_per_segment(
     timestamps: ArrayLike | Sequence[ArrayLike], num_segments: int
 ) -> list[np.ndarray]:
@@ -332,11 +416,14 @@ def recording_from_traces(
 
     Notes
     -----
-    Built on spikeinterface's own :class:`~spikeinterface.core.NumpyRecording`
-    (multi-segment traces, dtype consistency) with
-    :class:`FiberPhotometryMixin` mixed in, rather than reimplementing that
-    segment-handling here.
+    Returns a
+    :class:`~fiber_mosaic.core.from_spikeinterface.FiberNumpyRecording`,
+    spikeinterface's own ``NumpyRecording`` (multi-segment traces, dtype
+    consistency) with :class:`FiberPhotometryMixin` mixed in, rather than
+    reimplementing that segment-handling here.
     """
+    from fiber_mosaic.core.from_spikeinterface import FiberNumpyRecording
+
     first = traces if isinstance(traces, np.ndarray) else traces[0]
     if fiber_ids is None:
         fiber_ids = [f"fiber_{index}" for index in range(first.shape[1])]
@@ -349,7 +436,7 @@ def recording_from_traces(
     if timestamps is not None:
         segments = _timestamps_per_segment(timestamps, num_segments)
 
-    recording = _FiberNumpyRecording(
+    recording = FiberNumpyRecording(
         traces_list=traces,
         sampling_frequency=sampling_frequency,
         channel_ids=list(fiber_ids),
