@@ -23,6 +23,7 @@ FiberPhotometryRecordingGroup, and returns the matching container:
 from __future__ import annotations
 
 from fiber_mosaic.processing.from_spikeinterface import (
+    FiberAstypeRecording,
     FiberBandpassFilterRecording,
     FiberCenterRecording,
     FiberCommonReferenceRecording,
@@ -32,6 +33,7 @@ from fiber_mosaic.processing.from_spikeinterface import (
     FiberNotchFilterRecording,
     FiberScaleRecording,
     FiberZScoreRecording,
+    astype,
     bandpass_filter,
     center,
     common_reference,
@@ -59,6 +61,8 @@ _all_processer_dict = {
     FiberScaleRecording: scale,
     FiberCenterRecording: center,
     FiberZScoreRecording: zscore,
+    # dtype stuff
+    FiberAstypeRecording: astype,
     # fiber-mosaic stuff
     IsosbesticCorrectionRecording: isosbestic_correction,
 }
