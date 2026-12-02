@@ -61,6 +61,56 @@ class FiberPhotometryMixin:
         """Return the fiber identifiers (alias for channel_ids)."""
         return self.get_channel_ids()
 
+    @property
+    def fiber_locations(self) -> np.ndarray:
+        """Return the fiber locations (i.e., brain area)."""
+        if "__fiber_location__" not in self.get_property_keys():
+            return None
+        return self.get_property("__fiber_location__")
+
+    @fiber_locations.setter
+    def fiber_locations(self, value: np.ndarray) -> None:
+        """Set the fiber locations (i.e., brain area)."""
+        self.set_property("__fiber_location__", value)
+
+    @property
+    def indicator(self) -> np.ndarray:
+        """Return the indicator used in each fiber (e.g., GCaMP)."""
+        if "__indicator__" not in self.get_property_keys():
+            return None
+        return self.get_property("__indicator__")
+
+    @indicator.setter
+    def indicator(self, value: str | np.ndarray) -> None:
+        """Set the indicator used in each fiber (e.g., GCaMP)."""
+        if isinstance(value, str):
+            value = np.array([value] * self.get_num_fibers())
+        self.set_property("__indicator__", value)
+
+    @property
+    def excitation_nm(self) -> np.ndarray:
+        """Return the excitation wavelength in nm."""
+        if "__excitation_nm__" not in self.get_annotation_keys():
+            return None
+        return self.get_annotation("__excitation_nm__")
+
+    @excitation_nm.setter
+    def excitation_nm(self, value: np.ndarray) -> None:
+        """Set the excitation wavelength in nm."""
+        self.set_annotation("__excitation_nm__", value)
+
+    @property
+    def emission_nm(self) -> np.ndarray:
+        """Return the emission wavelength in nm."""
+        if "__emission_nm__" not in self.get_annotation_keys():
+            return None
+        return self.get_annotation("__emission_nm__")
+
+    @emission_nm.setter
+    def emission_nm(self, value: np.ndarray) -> None:
+        """Set the emission wavelength in nm."""
+        self.set_annotation("__emission_nm__", value)
+
     def get_fiber_ids(self) -> np.ndarray:
         """Return the fiber identifiers (alias for get_channel_ids)."""
         return self.get_channel_ids()
@@ -149,19 +199,27 @@ class BaseFiberPhotometryRecording(FiberPhotometryMixin, BaseRecording):
 
     Notes
     -----
-    Metadata for the NWB fiber table lives in per-fiber SpikeInterface
-    properties, one value per fiber, set with ``rec.set_property(name,
-    values)``:
+    Metadata for the NWB fiber table lives in special annotations and
+    properties, but are accessible through attributes:
 
-    - ``fiber_location``: brain area, e.g. ``["DMS", "NAc"]``. The name
-      ``location`` is reserved by SpikeInterface for probe coordinates.
+    - ``fiber_location``: brain area, e.g. ``["DMS", "NAc"]``.
+        Set this with:
+        ``rec.fiber_locations = ["DMS", "NAc"]``
     - ``indicator``: indicator label, e.g. ``["GCaMP6f", "dLight1.3b"]``.
+        The ``indicator`` can be either global or per fiber, so it accepts both
+        a single value or a list of values matching the number of fibers.
+        Set this with:
+        ``rec.indicator = ["GCaMP6f", "dLight1.3b"]`` (per-fiber assignment)
+        ``rec.indicator = "GCaMP6f"`` (for global assignment)
     - ``excitation_nm`` and ``emission_nm``: wavelengths in nanometres.
+        These values are global and not per fiber.
+        Set these with:
+        ``rec.excitation_nm = 470``
+        ``rec.emission_nm = 525``
 
-    All of them survive SpikeInterface processing steps. A JSON file keeps
-    them only when written with ``dump_to_json(..., include_properties=True)``
-    (SpikeInterface >= 0.106); readers that take them from the file restore
-    them when the JSON is loaded.
+    All of them survive processing steps. A JSON file keeps
+    them only when written with ``dump_to_json(..., include_properties=True)``;
+    readers that take them from the file restore them when the JSON is loaded.
     """
 
     def __init__(

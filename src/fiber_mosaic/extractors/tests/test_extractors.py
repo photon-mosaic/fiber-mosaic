@@ -1654,10 +1654,10 @@ class TestNwbFiberTableProperties:
 
         rec = _read_nwb(_mock_two_fiber_series(region), tmp_path)
 
-        assert list(rec.get_property("fiber_location")) == ["DMS", "NAc"]
-        assert list(rec.get_property("indicator")) == ["GCaMP6f", "dLight1.3b"]
-        assert list(rec.get_property("excitation_nm")) == [470.0, 470.0]
-        assert list(rec.get_property("emission_nm")) == [525.0, 525.0]
+        assert list(rec.fiber_locations) == ["DMS", "NAc"]
+        assert list(rec.indicator) == ["GCaMP6f", "dLight1.3b"]
+        assert rec.excitation_nm == 470.0
+        assert rec.emission_nm == 525.0
 
     def test_missing_columns_leave_properties_unset(self, tmp_path):
         region = _fiber_table_region(
@@ -1667,14 +1667,23 @@ class TestNwbFiberTableProperties:
 
         rec = _read_nwb(_mock_two_fiber_series(region), tmp_path)
 
-        assert list(rec.get_property("fiber_location")) == ["VTA", "VTA"]
-        assert list(rec.get_property("indicator")) == ["GCaMP6f", "GCaMP6f"]
-        assert rec.get_property("excitation_nm") is None
+        assert list(rec.fiber_locations) == ["VTA", "VTA"]
+        assert list(rec.indicator) == ["GCaMP6f", "GCaMP6f"]
+        assert rec.excitation_nm is None
+
+    def test_differing_wavelengths_not_set(self, tmp_path):
+        region = _fiber_table_region(
+            excitation_wavelength_in_nm=[470.0, 560.0],
+        )
+
+        rec = _read_nwb(_mock_two_fiber_series(region), tmp_path)
+
+        assert rec.excitation_nm is None
 
     def test_series_without_region_sets_nothing(self, tmp_path):
         rec = _read_nwb(_mock_two_fiber_series(None), tmp_path)
 
-        assert rec.get_property("fiber_location") is None
+        assert rec.fiber_locations is None
 
     def test_dandi_reader_fills_properties(self):
         from fiber_mosaic.extractors import DandiFiberPhotometryExtractor
@@ -1702,8 +1711,8 @@ class TestNwbFiberTableProperties:
                     name="green",
                 )
 
-        assert list(rec.get_property("fiber_location")) == ["DMS", "NAc"]
-        assert list(rec.get_property("emission_nm")) == [525.0, 525.0]
+        assert list(rec.fiber_locations) == ["DMS", "NAc"]
+        assert rec.emission_nm == 525.0
 
 
 class TestDANDIMock:
