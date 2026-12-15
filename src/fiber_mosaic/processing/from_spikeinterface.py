@@ -22,6 +22,7 @@ explicitly, and the new defaults show up in `help()` and `inspect.signature`.
 from __future__ import annotations
 
 from spikeinterface.core import BaseRecording
+from spikeinterface.preprocessing.astype import AstypeRecording
 from spikeinterface.preprocessing.preprocessing_classes import (
     BandpassFilterRecording,
     CenterRecording,
@@ -154,6 +155,10 @@ class FiberCommonReferenceRecording(
     """``CommonReferenceRecording`` with the fiber API."""
 
 
+class FiberAstypeRecording(FiberPhotometryMixin, AstypeRecording):
+    """``AstypeRecording`` with the fiber API."""
+
+
 bandpass_filter = define_function_handling_group_from_class(
     FiberBandpassFilterRecording, "bandpass_filter"
 )
@@ -179,8 +184,12 @@ normalize_by_quantile = define_function_handling_group_from_class(
 common_reference = define_function_handling_group_from_class(
     FiberCommonReferenceRecording, "common_reference"
 )
+astype = define_function_handling_group_from_class(
+    FiberAstypeRecording, "astype"
+)
 
 __all__ = [
+    "FiberAstypeRecording",
     "FiberBandpassFilterRecording",
     "FiberCenterRecording",
     "FiberCommonReferenceRecording",
@@ -190,6 +199,7 @@ __all__ = [
     "FiberNotchFilterRecording",
     "FiberScaleRecording",
     "FiberZScoreRecording",
+    "astype",
     "bandpass_filter",
     "center",
     "common_reference",

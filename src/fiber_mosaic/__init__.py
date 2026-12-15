@@ -18,6 +18,11 @@ from .core.base import (
     FiberPhotometryRecordingGroup,
     recording_from_traces,
 )
+from .core.from_spikeinterface import (
+    append_recordings,
+    concatenate_recordings,
+    load,
+)
 
 # Extractors - import directly for convenience
 from .extractors import (
@@ -51,6 +56,9 @@ __all__ = [
     "FiberPhotometryMixin",
     "FiberPhotometryRecordingGroup",
     "recording_from_traces",
+    "append_recordings",
+    "concatenate_recordings",
+    "load",
     # Format detection
     "detect_formats",
     # CSV

@@ -31,6 +31,7 @@ from fiber_mosaic.processing.baseline import (
     multiexp_baseline,
 )
 from fiber_mosaic.processing.from_spikeinterface import (
+    FiberAstypeRecording,
     FiberBandpassFilterRecording,
     FiberCenterRecording,
     FiberCommonReferenceRecording,
@@ -40,6 +41,7 @@ from fiber_mosaic.processing.from_spikeinterface import (
     FiberNotchFilterRecording,
     FiberScaleRecording,
     FiberZScoreRecording,
+    astype,
     bandpass_filter,
     center,
     common_reference,
@@ -67,6 +69,8 @@ _all_processer_dict = {
     FiberScaleRecording: scale,
     FiberCenterRecording: center,
     FiberZScoreRecording: zscore,
+    # dtype stuff
+    FiberAstypeRecording: astype,
     # fiber-mosaic stuff
     IsosbesticCorrectionRecording: isosbestic_correction,
     FiberMultiExpBaselineRecording: multiexp_baseline,
