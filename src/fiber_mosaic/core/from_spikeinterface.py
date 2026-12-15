@@ -14,6 +14,9 @@ Each port is a plain class statement, so SpikeInterface can find it again by
 
 from __future__ import annotations
 
+from pathlib import Path
+
+from spikeinterface.core import BaseRecording
 from spikeinterface.core import load as si_load
 from spikeinterface.core.binaryfolder import BinaryFolderRecording
 from spikeinterface.core.channelslice import ChannelSliceRecording
@@ -101,7 +104,9 @@ _FIBER_CLASSES = {
 }
 
 
-def _reopen_as_fiber(recording):
+def _reopen_as_fiber(
+    recording: BaseRecording | dict,
+) -> BaseRecording | dict:
     """Rebuild a saved or loaded recording as its fiber class.
 
     The folder classes reopen the same files from their kwargs, which also
@@ -135,7 +140,9 @@ def _reopen_as_fiber(recording):
     return fiber
 
 
-def load(file_or_folder_or_dict, **kwargs):
+def load(
+    file_or_folder_or_dict: str | Path | dict, **kwargs
+) -> BaseRecording | dict:
     """Load like ``spikeinterface.load``, keeping the fiber API.
 
     ``si.load`` returns a plain ``BinaryFolderRecording`` or
@@ -144,6 +151,19 @@ def load(file_or_folder_or_dict, **kwargs):
     API. JSON and pickle dumps already come back as the class that was
     dumped. Folders stay plain SpikeInterface on disk, so they still load
     without fiber-mosaic.
+
+    Parameters
+    ----------
+    file_or_folder_or_dict : str | Path | dict
+        Path to a saved folder, JSON or pickle file, or a dict dump.
+    **kwargs
+        Passed to ``spikeinterface.load``.
+
+    Returns
+    -------
+    BaseRecording | dict
+        The loaded recording with the fiber API (a dict of recordings is
+        returned unchanged).
     """
     return _reopen_as_fiber(si_load(file_or_folder_or_dict, **kwargs))
 

@@ -54,9 +54,10 @@ class FiberPhotometryMixin:
 
     SpikeInterface operations that build their own result class are
     overridden to return a fiber version (see
-    :mod:`fiber_mosaic.core.from_spikeinterface`): ``frame_slice``,
-    ``time_slice``, ``select_channels``, ``remove_channels``,
-    ``rename_channels``, ``select_segments``, ``astype``, ``save``, ``+``
+    :mod:`fiber_mosaic.core.from_spikeinterface`): ``frame_slice``
+    (``time_slice`` goes through it), ``select_channels``,
+    ``remove_channels``, ``rename_channels``, ``select_segments``,
+    ``astype``, ``save``, ``+``
     and ``-``. Reload saved folders with :func:`fiber_mosaic.load`:
     ``spikeinterface.load`` always returns a plain recording for them. The
     output of upstream steps that fiber-mosaic does not port is still a
@@ -108,8 +109,10 @@ class FiberPhotometryMixin:
             self, renamed_channel_ids=new_channel_ids
         )
 
-    def select_segments(self, segment_indices) -> BaseRecording:
-        """Return a segment subset that keeps the fiber API."""
+    def select_segments(
+        self, segment_indices: int | list[int]
+    ) -> BaseRecording:
+        """Select segments, with the arguments of ``BaseRecording``."""
         from fiber_mosaic.core.from_spikeinterface import (
             FiberSelectSegmentRecording,
         )
@@ -118,8 +121,10 @@ class FiberPhotometryMixin:
             self, segment_indices=segment_indices
         )
 
-    def astype(self, dtype, round: bool | None = None) -> BaseRecording:
-        """Return the recording cast to ``dtype``, keeping the API."""
+    def astype(
+        self, dtype: str | np.dtype, round: bool | None = None
+    ) -> BaseRecording:
+        """Cast to ``dtype``, with the arguments of ``BaseRecording``."""
         from fiber_mosaic.processing.from_spikeinterface import astype
 
         return astype(self, dtype=dtype, round=round)
@@ -134,13 +139,13 @@ class FiberPhotometryMixin:
             super().save(format=format, verbose=verbose, **save_kwargs)
         )
 
-    def __add__(self, other):
+    def __add__(self, other: BaseRecording) -> BaseRecording:
         """Return ``self + other``, keeping the fiber API."""
         from fiber_mosaic.core.from_spikeinterface import FiberAddRecordings
 
         return FiberAddRecordings(self, other)
 
-    def __sub__(self, other):
+    def __sub__(self, other: BaseRecording) -> BaseRecording:
         """Return ``self - other``, keeping the fiber API."""
         from fiber_mosaic.core.from_spikeinterface import (
             FiberSubtractRecordings,

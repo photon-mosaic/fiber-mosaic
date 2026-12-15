@@ -7,6 +7,8 @@ Contains base classes for fiber photometry data handling:
 - FiberPhotometryRecordingGroup: Container for named recordings
 - recording_from_traces: General-purpose constructor from in-memory arrays
 - append_recordings, concatenate_recordings, load: SI's, keeping the fiber API
+- Fiber* classes (e.g. FiberFrameSliceRecording): SI's recording classes
+  with the fiber API, returned by the operations above
 """
 
 from .base import (
