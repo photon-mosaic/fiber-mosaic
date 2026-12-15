@@ -14,7 +14,11 @@ from fiber_mosaic.core.base import (
     FiberPhotometryRecordingGroup,
     recording_from_traces,
 )
-from fiber_mosaic.generation import calcium_transients
+from fiber_mosaic.generation import (
+    bleaching_baseline,
+    calcium_transients,
+    fluorescence_from_baseline,
+)
 from fiber_mosaic.processing import (
     baseline_correction,
     multiexp_baseline,
@@ -123,7 +127,7 @@ def _simulate(
     """
     times = np.arange(num_samples) / _FS
     rng = np.random.default_rng(seed)
-    f0 = b_inf + sum(a * np.exp(-times / tau) for a, tau in terms)
+    f0 = bleaching_baseline(times, b_inf, terms)
     calcium = calcium_transients(
         times,
         rng,
@@ -131,7 +135,7 @@ def _simulate(
         decay=0.25,
         amplitude=amplitude,
     )
-    trace = f0 * (1 + calcium + rng.normal(0.0, noise_sd, num_samples))
+    trace = fluorescence_from_baseline(f0, calcium, noise_sd, rng)
     return trace.astype("float32"), f0, calcium
 
 

@@ -15,6 +15,8 @@ traces.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import numpy as np
 
 from fiber_mosaic.core.base import (
@@ -113,6 +115,72 @@ def calcium_transients(
             -(times[onset:] - times[onset]) / decay
         )
     return trace
+
+
+def bleaching_baseline(
+    times: np.ndarray,
+    b_inf: float,
+    terms: Sequence[tuple[float, float]],
+) -> np.ndarray:
+    """Return a photobleaching baseline F0, a sum of decaying exponentials.
+
+    ``F0(t) = b_inf + sum(amplitude * exp(-t / tau))``; a negative amplitude
+    is a brightening term.
+
+    Parameters
+    ----------
+    times : np.ndarray
+        Sample times in seconds, shape ``(num_samples,)``.
+    b_inf : float
+        Fluorescence the baseline settles at.
+    terms : sequence of (float, float)
+        ``(amplitude, tau)`` per exponential, ``tau`` in seconds.
+
+    Returns
+    -------
+    np.ndarray
+        Baseline, shape ``(num_samples,)``.
+    """
+    return b_inf + sum(
+        (amplitude * np.exp(-times / tau) for amplitude, tau in terms),
+        np.zeros_like(times),
+    )
+
+
+def fluorescence_from_baseline(
+    f0: np.ndarray,
+    calcium: np.ndarray,
+    noise_sd: float,
+    rng: np.random.Generator,
+    motion: np.ndarray | None = None,
+    coupling: float | np.ndarray = 0.0,
+) -> np.ndarray:
+    """Return ``f0 * ((1 + calcium) * (1 + coupling * motion) + noise)``.
+
+    Parameters
+    ----------
+    f0 : np.ndarray
+        Baseline, e.g. from :func:`bleaching_baseline`.
+    calcium : np.ndarray
+        Relative calcium component (the true dF/F), same shape as ``f0``.
+    noise_sd : float
+        Standard deviation of the noise, relative to ``f0``.
+    rng : np.random.Generator
+        Random source for the noise.
+    motion : np.ndarray, optional
+        Relative motion shared by the bands.
+    coupling : float or np.ndarray, default: 0.0
+        How strongly this band follows ``motion`` (per fiber if an array).
+
+    Returns
+    -------
+    np.ndarray
+        Noisy fluorescence, same shape as ``f0``.
+    """
+    gain = 1 + calcium
+    if motion is not None:
+        gain = gain * (1 + coupling * motion)
+    return f0 * (gain + rng.normal(0.0, noise_sd, f0.shape))
 
 
 def simulate_bands(
