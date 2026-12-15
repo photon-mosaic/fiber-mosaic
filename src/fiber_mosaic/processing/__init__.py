@@ -22,6 +22,14 @@ FiberPhotometryRecordingGroup, and returns the matching container:
 
 from __future__ import annotations
 
+from fiber_mosaic.processing.baseline import (
+    BaselineCorrectionRecording,
+    FiberDffRecording,
+    FiberMultiExpBaselineRecording,
+    baseline_correction,
+    dff,
+    multiexp_baseline,
+)
 from fiber_mosaic.processing.from_spikeinterface import (
     FiberBandpassFilterRecording,
     FiberCenterRecording,
@@ -61,6 +69,9 @@ _all_processer_dict = {
     FiberZScoreRecording: zscore,
     # fiber-mosaic stuff
     IsosbesticCorrectionRecording: isosbestic_correction,
+    FiberMultiExpBaselineRecording: multiexp_baseline,
+    BaselineCorrectionRecording: baseline_correction,
+    FiberDffRecording: dff,
 }
 # we control import in the preprocessing init by setting an __all__
 
@@ -74,3 +85,14 @@ processor_dict = {
     for pp_class, pp_function in _all_processer_dict.items()
 }
 __all__.append("processor_dict")
+
+# last: pipeline.py imports processor_dict from this module
+from fiber_mosaic.processing.pipeline import (  # noqa: E402
+    apply_processing_pipeline as apply_processing_pipeline,
+)
+from fiber_mosaic.processing.pipeline import (  # noqa: E402
+    available_processing_steps as available_processing_steps,
+)
+
+__all__.append("apply_processing_pipeline")
+__all__.append("available_processing_steps")

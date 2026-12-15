@@ -7,12 +7,14 @@ name = "fiber-mosaic"
 description = "Library to extract and process fiber photometry data"
 requires-python = ">=3.12"
 authors = [
-    {name = "Allen Institute for Neural Dynamics"}
+    {name = "fiber-mosaic"}
 ]
 classifiers = [
+    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3"
 ]
 readme = "README.md"
+license = {text = "MIT"}
 dynamic = ["version"]
 
 dependencies = [
@@ -26,16 +28,25 @@ dependencies = [
 # Format-specific readers that rely on optional third-party libraries.
 doric = ['h5py']
 nwb = ['pynwb', 'neuroconv[fiber_photometry_minimal] @ git+https://github.com/catalystneuro/neuroconv.git@main']
+# Plotting: matplotlib for static figures, ipywidgets + ipympl for the
+# interactive notebook backend (`%matplotlib widget`).
+widgets = ['ipympl', 'ipywidgets', 'matplotlib']
+# Robust fits behind processing.dff and processing.motion_correction.
+dff = ['statsmodels']
 dev = [
     'coverage',
     'furo',
     'h5py',
+    'ipympl',
+    'ipywidgets',
+    'matplotlib',
     'neuroconv[fiber_photometry_minimal] @ git+https://github.com/catalystneuro/neuroconv.git@main',
     'pynwb',
     'pytest',
     'pytest-cov',
     'ruff==0.15.12',
-    'Sphinx'
+    'Sphinx',
+    'statsmodels'
 ]
 
 [tool.pdm.build]
