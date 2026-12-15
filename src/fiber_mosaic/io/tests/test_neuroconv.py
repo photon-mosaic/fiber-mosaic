@@ -6,6 +6,7 @@ import json
 
 import numpy as np
 import pytest
+from ndx_fiber_photometry import FiberPhotometryResponseSeries
 from pynwb import NWBHDF5IO
 from pynwb.testing.mock.file import mock_NWBFile
 from spikeinterface.preprocessing import bandpass_filter
@@ -30,14 +31,18 @@ def processed(two_fiber_recording):
     )
 
 
-def _write(recording, tmp_path, pipeline=None):
-    """Dump ``recording`` and write it through the interface."""
-    interface = FiberMosaicPhotometryInterface(
+def _interface(recording, tmp_path, pipeline=None):
+    """Dump ``recording`` and open it with the interface."""
+    return FiberMosaicPhotometryInterface(
         dump_recording(recording, tmp_path / "recording.json"),
         pipeline=pipeline,
     )
+
+
+def _write(recording, tmp_path, pipeline=None):
+    """Dump ``recording`` and write it through the interface."""
     nwbfile = mock_NWBFile()
-    interface.add_to_nwbfile(nwbfile)
+    _interface(recording, tmp_path, pipeline).add_to_nwbfile(nwbfile)
     return nwbfile
 
 
@@ -111,6 +116,41 @@ def test_dict_pipeline_is_written_whole(processed, tmp_path):
     )
 
     assert json.loads(processed_series.processing_parameters) == pipeline
+
+
+def test_pipeline_without_processing_step_raises(recording, tmp_path):
+    interface = _interface(recording, tmp_path, pipeline=PIPELINE)
+    nwbfile = mock_NWBFile()
+
+    with pytest.raises(RuntimeError, match="no processing step"):
+        interface.add_to_nwbfile(nwbfile)
+    assert not nwbfile.acquisition
+    assert not nwbfile.processing
+
+
+def test_pipeline_needs_the_processing_parameters_field(
+    processed, tmp_path, monkeypatch
+):
+    monkeypatch.delattr(FiberPhotometryResponseSeries, "processing_parameters")
+    interface = _interface(processed, tmp_path, pipeline=PIPELINE)
+    nwbfile = mock_NWBFile()
+
+    with pytest.raises(RuntimeError, match="#63"):
+        interface.add_to_nwbfile(nwbfile)
+    assert not nwbfile.acquisition
+    assert not nwbfile.processing
+
+
+def test_no_pipeline_needs_no_processing_parameters_field(
+    processed, tmp_path, monkeypatch
+):
+    monkeypatch.delattr(FiberPhotometryResponseSeries, "processing_parameters")
+
+    nwbfile = _write(processed, tmp_path)
+
+    assert list(nwbfile.processing["ophys"].data_interfaces) == [
+        "FiberPhotometryResponseSeriesGreenProcessed"
+    ]
 
 
 def test_no_pipeline_writes_no_processing_fields(processed, tmp_path):

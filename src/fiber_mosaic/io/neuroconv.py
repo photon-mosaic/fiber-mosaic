@@ -8,6 +8,7 @@ import json
 
 import numpy as np
 import spikeinterface
+from ndx_fiber_photometry import FiberPhotometryResponseSeries
 from neuroconv.basedatainterface import BaseDataInterface
 from neuroconv.datainterfaces.fiber_photometry import (
     basefiberphotometryinterface,
@@ -125,6 +126,24 @@ class FiberMosaicPhotometryInterface(BaseDataInterface):
             metadata = dict_deep_update(metadata, writer.get_metadata())
         return metadata
 
+    def _check_pipeline_can_be_written(self) -> None:
+        """Raise before writing anything if the pipeline would be lost.
+
+        Without the field, setting it on the series writes nothing and raises
+        nothing. The field is looked up on the class, not by version number:
+        ndx-fiber-photometry 0.3.0 exists both with and without it.
+        """
+        if not hasattr(FiberPhotometryResponseSeries, "processing_parameters"):
+            raise RuntimeError(
+                "writing a pipeline needs ndx-fiber-photometry with "
+                "processing_parameters (PR #63, branch processing_parameters)"
+            )
+        if "processing/ophys" not in self._writers:
+            raise RuntimeError(
+                "a pipeline was given, but the recording has no processing "
+                "step: there is no processed series to write it on"
+            )
+
     def add_to_nwbfile(
         self,
         nwbfile: NWBFile,
@@ -140,6 +159,8 @@ class FiberMosaicPhotometryInterface(BaseDataInterface):
         afterwards; the extension then checks the JSON only when the file
         is read.
         """
+        if self._pipeline is not None:
+            self._check_pipeline_can_be_written()
         metadata = self.get_metadata() if metadata is None else metadata
         for container, writer in self._writers.items():
             writer.add_to_nwbfile(
