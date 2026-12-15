@@ -124,7 +124,7 @@ def bleaching_baseline(
 ) -> np.ndarray:
     """Return a photobleaching baseline F0, a sum of decaying exponentials.
 
-    ``F0(t) = b_inf + sum(amplitude * exp(-t / tau))``. A negative amplitude
+    ``F0(t) = b_inf + sum(amplitude * exp(-t / tau))``; a negative amplitude
     is a brightening term.
 
     Parameters
@@ -157,9 +157,6 @@ def fluorescence_from_baseline(
 ) -> np.ndarray:
     """Return ``f0 * ((1 + calcium) * (1 + coupling * motion) + noise)``.
 
-    Calcium, motion and the white noise all scale with the baseline, as
-    relative changes of F0.
-
     Parameters
     ----------
     f0 : np.ndarray
@@ -171,10 +168,9 @@ def fluorescence_from_baseline(
     rng : np.random.Generator
         Random source for the noise.
     motion : np.ndarray, optional
-        Relative motion shared by the bands, same shape as ``f0``.
+        Relative motion shared by the bands.
     coupling : float or np.ndarray, default: 0.0
-        How strongly this band follows ``motion``; one value per fiber is
-        allowed.
+        How strongly this band follows ``motion`` (per fiber if an array).
 
     Returns
     -------
