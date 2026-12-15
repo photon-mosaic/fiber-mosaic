@@ -13,7 +13,9 @@ import it from :mod:`fiber_mosaic.core.base` or the top-level
 from fiber_mosaic.generation.generate import (
     DEFAULT_BASELINE,
     DEFAULT_SAMPLING_FREQUENCY,
+    bleaching_baseline,
     calcium_transients,
+    fluorescence_from_baseline,
     simulate_bands,
     simulate_group,
     smooth_drift,
@@ -22,7 +24,9 @@ from fiber_mosaic.generation.generate import (
 __all__ = [
     "DEFAULT_BASELINE",
     "DEFAULT_SAMPLING_FREQUENCY",
+    "bleaching_baseline",
     "calcium_transients",
+    "fluorescence_from_baseline",
     "simulate_bands",
     "simulate_group",
     "smooth_drift",

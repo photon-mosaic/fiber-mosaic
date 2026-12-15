@@ -10,6 +10,8 @@ from fiber_mosaic.core.base import (
     recording_from_traces,
 )
 from fiber_mosaic.generation import (
+    bleaching_baseline,
+    fluorescence_from_baseline,
     simulate_bands,
     simulate_group,
 )
@@ -26,6 +28,34 @@ def _mean_correlation(first, second):
             for fiber in range(first.shape[1])
         ]
     )
+
+
+def test_bleaching_baseline():
+    times = np.array([0.0, 100.0])
+
+    f0 = bleaching_baseline(times, 10.0, [(5.0, 100.0), (-2.0, 50.0)])
+
+    np.testing.assert_allclose(f0, [13.0, 10 + 5 / np.e - 2 / np.e**2])
+    np.testing.assert_array_equal(bleaching_baseline(times, 10.0, []), 10.0)
+
+
+def test_fluorescence_from_baseline():
+    rng = np.random.default_rng(0)
+    f0 = np.full((100_000, 2), 100.0)
+    calcium = np.full(f0.shape, 0.5)
+    motion = np.full(f0.shape, 0.1)
+
+    clean = fluorescence_from_baseline(f0, calcium, 0.0, rng)
+    moved = fluorescence_from_baseline(
+        f0, calcium, 0.0, rng, motion, coupling=np.array([0.0, 2.0])
+    )
+    noisy = fluorescence_from_baseline(f0, calcium, 0.01, rng)
+
+    np.testing.assert_allclose(clean, 150.0)
+    # coupling is per fiber: fiber 0 ignores the motion, fiber 1 follows it
+    np.testing.assert_allclose(moved, np.full(f0.shape, [150.0, 180.0]))
+    # the noise is relative to f0
+    np.testing.assert_allclose(np.std(noisy - clean), 1.0, rtol=0.05)
 
 
 def test_simulate_bands():
