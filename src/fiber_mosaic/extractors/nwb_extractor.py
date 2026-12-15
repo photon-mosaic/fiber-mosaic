@@ -115,13 +115,15 @@ def _resolve_nwb_series(
     return series_name
 
 
-# per-fiber property <- FiberPhotometryTable column (ndx-fiber-photometry v0.2)
+# recording attribute <- FiberPhotometryTable column
+# (ndx-fiber-photometry v0.2)
 _FIBER_TABLE_COLUMNS = {
-    "fiber_location": "location",
+    "fiber_locations": "location",
     "indicator": "indicator",
     "excitation_nm": "excitation_wavelength_in_nm",
     "emission_nm": "emission_wavelength_in_nm",
 }
+_GLOBAL_ATTRIBUTES = ("excitation_nm", "emission_nm")
 
 
 def _fiber_table_properties(series) -> dict[str, list]:
@@ -135,7 +137,8 @@ def _fiber_table_properties(series) -> dict[str, list]:
     Returns
     -------
     dict
-        Property name to one value per fiber, for ``set_property``.
+        Recording attribute name to one value per fiber, for
+        :func:`_apply_fiber_table_properties`.
     """
     region = getattr(series, "fiber_photometry_table_region", None)
     if region is None:
@@ -150,6 +153,24 @@ def _fiber_table_properties(series) -> dict[str, list]:
                 values = [indicator.label for indicator in values]
             properties[key] = values
     return properties
+
+
+def _apply_fiber_table_properties(recording, properties: dict) -> None:
+    """Set the values from :func:`_fiber_table_properties` on ``recording``.
+
+    ``excitation_nm`` and ``emission_nm`` are global, so they are only set
+    when every fiber shares one value; otherwise a warning is logged.
+    """
+    for key, values in properties.items():
+        if key in _GLOBAL_ATTRIBUTES:
+            unique = set(values)
+            if len(unique) != 1:
+                logger.warning(
+                    "Fibers differ in %s (%s); not set.", key, unique
+                )
+                continue
+            values = unique.pop()
+        setattr(recording, key, values)
 
 
 class NwbFiberPhotometryExtractor(BaseFiberPhotometryRecording):
@@ -257,8 +278,7 @@ class NwbFiberPhotometryExtractor(BaseFiberPhotometryRecording):
         )
 
         self._add_numpy_segment(data, timestamps)
-        for key, values in properties.items():
-            self.set_property(key, values)
+        _apply_fiber_table_properties(self, properties)
 
         # Store kwargs for serialization
         self._kwargs = {
