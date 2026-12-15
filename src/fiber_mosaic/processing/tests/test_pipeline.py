@@ -9,7 +9,7 @@ from spikeinterface.core.numpyextractors import NumpyRecording
 from fiber_mosaic.core import FiberPhotometryRecordingGroup
 from fiber_mosaic.processing import (
     bandpass_filter,
-    isosbestic_correction,
+    motion_correction,
     zscore,
 )
 from fiber_mosaic.processing.from_spikeinterface import FiberZScoreRecording
@@ -52,14 +52,14 @@ def test_group_pipeline_resolves_cross_recording_references():
         "green": [
             bp,
             {
-                "name": "isosbestic_correction",
+                "name": "motion_correction",
                 "params": {"reference_recording": "pipeline[red_corrected]"},
             },
         ],
         "red": [
             bp,
             {
-                "name": "isosbestic_correction",
+                "name": "motion_correction",
                 "params": {"reference_recording": "pipeline[iso_bandpass]"},
                 "output_name": "red_corrected",
             },
@@ -72,8 +72,8 @@ def test_group_pipeline_resolves_cross_recording_references():
     def filt(name):
         return bandpass_filter(group[name], freq_min=0.2)
 
-    red = isosbestic_correction(filt("red"), filt("iso"))
-    green = isosbestic_correction(filt("green"), red)
+    red = motion_correction(filt("red"), filt("iso"))
+    green = motion_correction(filt("green"), red)
     np.testing.assert_allclose(
         processed["green"].get_traces(), green.get_traces()
     )
@@ -88,7 +88,7 @@ def test_group_pipeline_rejects_cycles_and_unknown_names():
 
     def corr(ref, out):
         return {
-            "name": "isosbestic_correction",
+            "name": "motion_correction",
             "params": {"reference_recording": f"pipeline[{ref}]"},
             "output_name": out,
         }
@@ -110,11 +110,11 @@ def test_available_processing_steps_lists_registered_steps():
 def test_single_recording_local_reference_and_param_errors():
     rec = _rec(0)
     step = {
-        "name": "isosbestic_correction",
+        "name": "motion_correction",
         "params": {"reference_recording": "pipeline[raw]"},
     }
     processed = apply_processing_pipeline(rec, [step])
-    expected = isosbestic_correction(rec, rec)
+    expected = motion_correction(rec, rec)
     np.testing.assert_allclose(processed.get_traces(), expected.get_traces())
 
     bad = {"name": "bandpass_filter", "params": {"freq_min": "pipeline[raw]"}}

@@ -188,12 +188,12 @@ def apply_processing_pipeline(
     > pipeline_dict = {
     >     "green": [
     >         bp,
-    >         {"name": "isosbestic_correction",
+    >         {"name": "motion_correction",
     >          "params": {"reference_recording": "pipeline[red_corrected]"}},
     >     ],
     >     "red": [
     >         bp,
-    >         {"name": "isosbestic_correction",
+    >         {"name": "motion_correction",
     >          "params": {"reference_recording": "pipeline[iso_bandpass]"},
     >          "output_name": "red_corrected"},
     >     ],
