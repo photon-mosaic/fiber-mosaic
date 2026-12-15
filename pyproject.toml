@@ -21,13 +21,13 @@ dependencies = [
      'numpy',
      'pandas',
      'scipy',
-     'spikeinterface>=0.105.0',
+     'spikeinterface>=0.106.0',
 ]
 
 [project.optional-dependencies]
 # Format-specific readers that rely on optional third-party libraries.
 doric = ['h5py']
-nwb = ['pynwb']
+nwb = ['pynwb', 'neuroconv[fiber_photometry_minimal] @ git+https://github.com/catalystneuro/neuroconv.git@main']
 # Plotting: matplotlib for static figures, ipywidgets + ipympl for the
 # interactive notebook backend (`%matplotlib widget`).
 widgets = ['ipympl', 'ipywidgets', 'matplotlib']
@@ -40,6 +40,7 @@ dev = [
     'ipympl',
     'ipywidgets',
     'matplotlib',
+    'neuroconv[fiber_photometry_minimal] @ git+https://github.com/catalystneuro/neuroconv.git@main',
     'pynwb',
     'pytest',
     'pytest-cov',
