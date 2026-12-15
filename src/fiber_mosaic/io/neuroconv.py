@@ -4,6 +4,8 @@ Developed here first, to be moved into NeuroConv later. Covers flat
 processing (one raw reader per recording) of any number of fibers so far.
 """
 
+import json
+
 import numpy as np
 import spikeinterface
 from neuroconv.basedatainterface import BaseDataInterface
@@ -14,6 +16,8 @@ from neuroconv.utils import dict_deep_update
 from pydantic import FilePath
 from pynwb import NWBFile
 from spikeinterface.core import BaseRecording
+
+import fiber_mosaic
 
 
 def _camel(name: str) -> str:
@@ -88,12 +92,24 @@ class FiberMosaicPhotometryInterface(BaseDataInterface):
     file_path : FilePath
         JSON file written by ``BaseRecording.dump_to_json``, e.g. through
         ``fiber_mosaic.io.nwb.dump_recording``.
+    pipeline : list of dict, dict of str to list of dict, or None
+        The pipeline the recording was processed with, in either form
+        ``apply_processing_pipeline`` takes. Written unchanged, as JSON, on
+        the processed series; not checked against the recording.
     verbose : bool, default: False
         Whether to print status messages.
     """
 
-    def __init__(self, file_path: FilePath, verbose: bool = False) -> None:
-        super().__init__(verbose=verbose, file_path=file_path)
+    def __init__(
+        self,
+        file_path: FilePath,
+        pipeline: list[dict] | dict[str, list[dict]] | None = None,
+        verbose: bool = False,
+    ) -> None:
+        super().__init__(
+            verbose=verbose, file_path=file_path, pipeline=pipeline
+        )
+        self._pipeline = pipeline
         processed = spikeinterface.load(file_path)
         raw = _raw_reader(processed)
         self._writers = {"acquisition": _writer(raw, "raw")}
@@ -115,7 +131,15 @@ class FiberMosaicPhotometryInterface(BaseDataInterface):
         metadata: dict | None = None,
         **conversion_options,
     ) -> None:
-        """Add the raw and processed series to ``nwbfile``."""
+        """Add the raw and processed series to ``nwbfile``.
+
+        With a ``pipeline``, the processed series also gets
+        ``processing_parameters`` (the pipeline as JSON),
+        ``processing_software`` and ``processing_software_version``.
+        NeuroConv builds the series without these fields, so they are set
+        afterwards; the extension then checks the JSON only when the file
+        is read.
+        """
         metadata = self.get_metadata() if metadata is None else metadata
         for container, writer in self._writers.items():
             writer.add_to_nwbfile(
@@ -124,3 +148,10 @@ class FiberMosaicPhotometryInterface(BaseDataInterface):
                 parent_container=container,
                 **conversion_options,
             )
+        if self._pipeline is not None:
+            key = self._writers["processing/ophys"].metadata_key
+            name = metadata["FiberPhotometry"][key]["name"]
+            series = nwbfile.processing["ophys"][name]
+            series.processing_parameters = json.dumps(self._pipeline)
+            series.processing_software = "fiber-mosaic"
+            series.processing_software_version = fiber_mosaic.__version__
