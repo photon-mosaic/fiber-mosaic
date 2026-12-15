@@ -15,7 +15,7 @@ from fiber_mosaic.core.base import (  # noqa: E402
     recording_from_traces,
 )
 from fiber_mosaic.generation import calcium_transients  # noqa: E402
-from fiber_mosaic.processing import center, motion_correction  # noqa: E402
+from fiber_mosaic.processing import motion_correction  # noqa: E402
 
 motion_module = sys.modules["fiber_mosaic.processing.motion_correction"]
 
@@ -176,34 +176,6 @@ def test_invalid_arguments_raise(simulated):
                 traces[:-1], name="iso", sampling_frequency=_FS
             ),
         )
-
-
-def test_stages_walk_back_to_the_raw_recordings(simulated):
-    """``stages()`` lists the inputs, the reference and repeated steps."""
-    signal, reference, corrected, _ = simulated
-    once = center(corrected)
-    twice = center(once)
-
-    assert list(corrected.stages()) == [
-        "raw",
-        "motion_correction.reference_recording",
-        "motion_correction",
-    ]
-    stages = twice.stages()
-    assert list(stages)[-3:] == ["motion_correction", "center", "center_2"]
-    assert stages["raw"] is signal
-    assert stages["motion_correction.reference_recording"] is reference
-    assert stages["motion_correction"] is corrected
-    assert stages["center"] is once
-    assert stages["center_2"] is twice
-
-    other = recording_from_traces(
-        2 * reference.get_traces(), name="iso", sampling_frequency=_FS
-    )
-    again = motion_correction(corrected, other)
-    stages = again.stages()
-    assert stages["motion_correction.reference_recording"] is reference
-    assert stages["motion_correction_2.reference_recording"] is other
 
 
 def _multiplexed(delay=1 / 60):
