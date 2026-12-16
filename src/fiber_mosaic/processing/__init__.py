@@ -33,7 +33,6 @@ from fiber_mosaic.processing.baseline import (
 from fiber_mosaic.processing.from_spikeinterface import (
     FiberBandpassFilterRecording,
     FiberCenterRecording,
-    FiberCommonReferenceRecording,
     FiberGaussianFilterRecording,
     FiberHighpassFilterRecording,
     FiberNormalizeByQuantileRecording,
@@ -42,7 +41,6 @@ from fiber_mosaic.processing.from_spikeinterface import (
     FiberZScoreRecording,
     bandpass_filter,
     center,
-    common_reference,
     gaussian_filter,
     highpass_filter,
     normalize_by_quantile,
@@ -61,7 +59,6 @@ _all_processer_dict = {
     FiberHighpassFilterRecording: highpass_filter,
     FiberNotchFilterRecording: notch_filter,
     FiberGaussianFilterRecording: gaussian_filter,
-    FiberCommonReferenceRecording: common_reference,
     # gain offset stuff
     FiberNormalizeByQuantileRecording: normalize_by_quantile,
     FiberScaleRecording: scale,
