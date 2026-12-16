@@ -6,7 +6,9 @@
 ![Interrogate](https://img.shields.io/badge/interrogate-100.0%25-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
 
-_Description pending._
+Python package for loading and processing fiber photometry data, built on
+SpikeInterface. It is part of the [photon-mosaic](https://photon-mosaic.org)
+project.
 
 ## Vocabulary
 
