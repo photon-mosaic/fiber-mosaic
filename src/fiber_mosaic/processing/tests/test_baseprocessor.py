@@ -26,7 +26,9 @@ from fiber_mosaic.core.base import (
 from fiber_mosaic.processing import (
     bandpass_filter,
     from_spikeinterface,
+    gaussian_filter,
     highpass_filter,
+    notch_filter,
     scale,
 )
 from fiber_mosaic.processing.baseprocessor import (
@@ -48,9 +50,9 @@ def _make_recording(
     n_samples=500,
     n_segments=1,
     with_times=True,
+    sampling_frequency=100.0,
 ):
     """Build a recording, optionally with an explicit time vector."""
-    sampling_frequency = 100.0
     rec = BaseFiberPhotometryRecording(
         sampling_frequency=sampling_frequency,
         fiber_ids=list(fiber_ids),
@@ -186,7 +188,7 @@ def test_default_kwargs_are_visible_in_the_signature():
     """Overridden defaults show up in help() and inspect.signature."""
     parameters = inspect.signature(FiberBandpassFilterRecording).parameters
     assert parameters["freq_min"].default == 0.1
-    assert parameters["freq_max"].default == 5.0
+    assert parameters["freq_max"].default is None
     # untouched parameters keep the upstream default
     assert parameters["margin_ms"].default == "auto"
 
@@ -207,13 +209,108 @@ def test_ported_filters_default_to_a_photometry_band():
     """The advertised defaults are usable at photometry sampling rates."""
     bandpass_params = bandpass_filter.__signature__.parameters
     assert bandpass_params["freq_min"].default == 0.1
-    assert bandpass_params["freq_max"].default == 5.0
+    assert bandpass_params["freq_max"].default is None
     assert highpass_filter.__signature__.parameters["freq_min"].default == 0.1
 
     # and they work with no band specified at all, at 100 Hz sampling
     rec = _make_recording()
     assert bandpass_filter(rec).get_fluorescence().shape == (500, 3)
     assert highpass_filter(rec).get_fluorescence().shape == (500, 3)
+
+
+@pytest.mark.parametrize(
+    ("sampling_frequency", "expected_freq_max"),
+    [(10.0, 2.5), (20.0, 5.0), (30.0, 5.0), (1000.0, 5.0)],
+)
+def test_bandpass_default_freq_max_follows_the_sampling_rate(
+    sampling_frequency, expected_freq_max
+):
+    """The default upper edge is 5 Hz, capped at a quarter of the rate.
+
+    A fixed 5 Hz equals Nyquist at 10 Hz per band and raised there.
+    """
+    rec = _make_recording(sampling_frequency=sampling_frequency)
+    filtered = bandpass_filter(rec)
+
+    assert filtered._kwargs["freq_max"] == expected_freq_max
+    assert np.isfinite(filtered.get_fluorescence()).all()
+
+
+def test_bandpass_rejects_freq_max_at_or_above_nyquist():
+    """An explicit band edge at Nyquist fails with a readable message."""
+    rec = _make_recording(sampling_frequency=20.0)
+    with pytest.raises(ValueError, match="freq_max=10.0 Hz must be below"):
+        bandpass_filter(rec, freq_max=10.0)
+
+
+def test_notch_filter_has_no_default_frequency():
+    """No notch frequency is right at every photometry rate."""
+    freq = notch_filter.__signature__.parameters["freq"]
+    assert freq.default is inspect.Parameter.empty
+    with pytest.raises(TypeError, match="freq"):
+        notch_filter(_make_recording())
+
+
+def test_notch_filter_rejects_frequency_at_or_above_nyquist():
+    """Mains hum cannot be notched out of a camera-rate recording."""
+    rec = _make_recording(sampling_frequency=30.0)
+    with pytest.raises(ValueError, match="freq=50.0 Hz must be below"):
+        notch_filter(rec, freq=50.0)
+
+
+def test_notch_filter_removes_the_requested_frequency():
+    """Below Nyquist the notch runs and suppresses its target."""
+    sampling_frequency = 1000.0
+    times = np.arange(5000) / sampling_frequency
+    hum = np.sin(2 * np.pi * 50.0 * times)[:, None].astype("float32")
+    rec = NumpyRecording([hum], sampling_frequency)
+
+    filtered = notch_filter(rec, freq=50.0)
+
+    assert filtered._kwargs["freq"] == 50.0
+    assert filtered.get_traces()[1000:4000].std() < 0.05 * hum.std()
+
+
+@pytest.mark.parametrize("sampling_frequency", [20.0, 30.0, 100.0, 1000.0])
+def test_gaussian_filter_default_is_a_safe_highpass(sampling_frequency):
+    """The default removes the offset without amplifying, at any rate."""
+    n_samples = int(200 * sampling_frequency)
+    noise = np.random.default_rng(0).standard_normal((n_samples, 1))
+    rec = NumpyRecording([noise + 10.0], sampling_frequency)
+
+    parameters = gaussian_filter.__signature__.parameters
+    assert parameters["freq_min"].default == 0.1
+    assert parameters["freq_max"].default is None
+
+    filtered = gaussian_filter(rec).get_traces()
+
+    assert abs(filtered.mean()) < 0.1
+    assert 0.9 < filtered.std() / noise.std() <= 1.0
+
+
+def test_gaussian_filter_rejects_freq_max_at_or_above_nyquist():
+    """Upstream amplifies silently there, so the port refuses instead."""
+    rec = _make_recording(sampling_frequency=30.0)
+    with pytest.raises(ValueError, match="freq_max=15.0 Hz must be below"):
+        gaussian_filter(rec, freq_max=15.0)
+
+    banded = gaussian_filter(rec, freq_min=0.1, freq_max=5.0)
+    assert banded.get_fluorescence().shape == (500, 3)
+
+
+def test_gaussian_filter_keeps_margin_sd_through_pickle():
+    """The port records margin_sd, which upstream drops from its dict."""
+    filtered = gaussian_filter(_dumpable_recording(), margin_sd=3.0)
+
+    restored = pickle.loads(pickle.dumps(filtered))
+
+    assert restored._kwargs["margin_sd"] == 3.0
+    np.testing.assert_allclose(restored.get_traces(), filtered.get_traces())
+
+
+def test_common_reference_is_not_ported():
+    """Referencing across fibers removes signal, so it is not offered."""
+    assert not hasattr(from_spikeinterface, "common_reference")
 
 
 # ---------------- BaseFiberPhotometryPreprocessor ----------------
